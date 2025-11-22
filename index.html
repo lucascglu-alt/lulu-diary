@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>鹿鹿日记 ♡ Lulu's Diary</title>
+    <meta name="theme-color" content="#ffefff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <!-- PWA Manifest (内联Base64) -->
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIumZn+mZn+aXpeiuayIsCiAgInNob3J0X25hbWUiOiAi6Zmf6Zmf5pel6K5rIiwKICAic3RhcnRfdXJsIjogIi4iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNmZmVmZmYiLAogICJ0aGVtZV9jb2xvciIjogIiNmZjY5YjQiLAogICJpY29ucyI6IFt7CiAgICAic3JjIjogImh0dHBzOi8vY2RuLmpzZGVsaXZyLm5ldC9naC90d2l0dGVyL3R3ZW1vamkmaGFzcy83MiB4NzIvMWY5OGMucG5nIiwKICAgICJzaXplcyI6ICIxOTJ4MTkyIiwKICAgICJ0eXBlIjogImltYWdlL3BuZyIKICB9XQp9">
+
+    <style>
+        /* --- 全局日系软萌设定 --- */
+        :root {
+            --main-pink: #ff9ec3;
+            --deep-pink: #ff69b4;
+            --soft-white: rgba(255, 255, 255, 0.9);
+            --text-color: #6b4c5e;
+            --glass-bg: rgba(255, 255, 255, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --shadow: 0 8px 32px 0 rgba(255, 158, 195, 0.37);
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "M PLUS Rounded 1c", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; /* 假装有圆体 */
+            background: linear-gradient(180deg, #fff0f5 0%, #ffe4e1 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: filter 1s ease;
+        }
+
+        /* --- 惩罚模式：黑白世界 --- */
+        body.punished {
+            filter: grayscale(100%) contrast(1.2);
+            background: #333;
+        }
+        body.punished .lulu-main {
+            filter: grayscale(0) !important; /* 只有鹿鹿保持原色（但会变成哭哭脸） */
+        }
+
+        /* --- 顶部状态栏 --- */
+        .header {
+            width: 100%;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 10;
+            position: sticky;
+            top: 0;
+        }
+
+        .streak-badge {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(255, 107, 107, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .sperm-bank {
+            font-size: 0.8rem;
+            color: var(--deep-pink);
+            font-weight: bold;
+            text-align: right;
+        }
+
+        /* --- 主舞台 --- */
+        .stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            position: relative;
+        }
+
+        /* 鹿鹿本体 */
+        .lulu-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .lulu-emoji {
+            font-size: 120px;
+            z-index: 2;
+            filter: drop-shadow(0 10px 20px rgba(255, 105, 180, 0.3));
+            transition: transform 0.3s;
+        }
+
+        /* 状态装饰 */
+        .decoration {
+            position: absolute;
+            font-size: 40px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* --- 交互面板 --- */
+        .controls {
+            width: 90%;
+            max-width: 400px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border-radius: 30px;
+            border: 2px solid var(--glass-border);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h2 { margin: 0 0 15px 0; color: var(--deep-pink); font-size: 1.2rem; }
+
+        .main-btn {
+            background: linear-gradient(45deg, #ff9ec3, #ff69b4);
+            border: none;
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 105, 180, 0.4);
+            transition: transform 0.1s, box-shadow 0.1s;
+            width: 100%;
+        }
+        .main-btn:active { transform: scale(0.95); box-shadow: 0 2px 5px rgba(255, 105, 180, 0.4); }
+
+        /* --- 选项模态框 --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            display: none;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        .modal-overlay.active { display: flex; animation: slideUp 0.3s ease-out; }
+
+        .option-panel {
+            background: #fff;
+            width: 100%;
+            border-radius: 30px 30px 0 0;
+            padding: 30px 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .level-btn {
+            background: #fff5f8;
+            border: 2px solid #ffd1e1;
+            border-radius: 20px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .level-btn span { font-size: 2rem; }
+        .level-btn strong { font-size: 0.9rem; color: var(--text-color); }
+        .level-btn:active { background: #ffd1e1; transform: scale(0.98); }
+        
+        .level-btn.danger { border-color: #ff4d4d; background: #fff0f0; }
+        .level-btn.danger strong { color: #d63031; }
+
+        /* --- 数据统计面板 --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+            width: 100%;
+        }
+        .stat-item {
+            background: rgba(255,255,255,0.5);
+            padding: 10px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        .stat-val { font-size: 1.1rem; font-weight: bold; color: var(--deep-pink); }
+        .stat-label { font-size: 0.7rem; color: #888; }
+
+        /* --- 随机纸条 --- */
+        .sticky-note {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            width: 140px;
+            background: #fffbe7;
+            padding: 15px;
+            box-shadow: 2px 4px 10px rgba(0,0,0,0.1);
+            transform: rotate(5deg);
+            font-family: 'Comic Sans MS', cursive;
+            font-size: 0.85rem;
+            color: #555;
+            border-radius: 2px 2px 15px 2px;
+            z-index: 5;
+            display: none;
+            animation: float noteFloat 3s ease-in-out infinite;
+        }
+        .sticky-note::after {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            width: 20px;
+            height: 10px;
+            background: rgba(255, 105, 180, 0.3);
+            transform: translateX(-50%);
+        }
+
+        /* --- 动画定义 --- */
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        @keyframes noteFloat { 0%, 100% { transform: rotate(5deg) translateY(0); } 50% { transform: rotate(5deg) translateY(-5px); } }
+        @keyframes shake { 0% { transform: translate(1px, 1px) rotate(0deg); } 10% { transform: translate(-1px, -2px) rotate(-1deg); } 20% { transform: translate(-3px, 0px) rotate(1deg); } 30% { transform: translate(3px, 2px) rotate(0deg); } 40% { transform: translate(1px, -1px) rotate(1deg); } 50% { transform: translate(-1px, 2px) rotate(-1deg); } 60% { transform: translate(-3px, 1px) rotate(0deg); } 70% { transform: translate(3px, 1px) rotate(-1deg); } 80% { transform: translate(-1px, -1px) rotate(1deg); } 90% { transform: translate(1px, 2px) rotate(0deg); } 100% { transform: translate(1px, -2px) rotate(-1deg); } }
+        
+        /* 金鹿飞升 */
+        .golden-mode .lulu-emoji {
+            filter: drop-shadow(0 0 20px gold) brightness(1.2);
+            animation: bounce 0.5s infinite;
+        }
+        .golden-mode::after {
+            content: '✨';
+            position: absolute;
+            animation: sparkle 1s infinite;
+        }
+
+        /* 碎裂特效 */
+        .shattered {
+            animation: shake 0.8s cubic-bezier(.36,.07,.19,.97) both;
+            filter: sepia(1) hue-rotate(-50deg) contrast(2);
+        }
+        .shattered-final {
+            transform: scale(0) rotate(720deg);
+            opacity: 0;
+            transition: all 0.2s;
+        }
+
+        /* 粒子 */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            animation: particleFly 1s ease-out forwards;
+            z-index: 999;
+            font-size: 20px;
+        }
+        @keyframes particleFly {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--vx), var(--vy)) scale(0); opacity: 0; }
+        }
+
+        /* 弹窗 */
+        .achievement-popup {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white;
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.3);
+            text-align: center;
+            z-index: 200;
+            width: 80%;
+            border: 4px solid gold;
+        }
+        .achievement-popup.show { animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards; }
+        @keyframes popIn { to { transform: translate(-50%, -50%) scale(1); } }
+
+        /* 坏掉的大字 */
+        .broken-text {
+            display: none;
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 10px red;
+            margin-top: 20px;
+            animation: shake 2s infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部栏 -->
+    <div class="header">
+        <div class="streak-badge">
+            🔥 <span id="streak-val">0</span> 天
+        </div>
+        <div class="sperm-bank">
+            🏦 <span id="bank-val">0</span> 亿
+        </div>
+    </div>
+
+    <!-- 主舞台 -->
+    <div class="stage">
+        <div class="broken-text" id="broken-msg">鹿鹿今天坏掉了...</div>
+        
+        <div class="lulu-container" id="lulu-box">
+            <div class="lulu-emoji" id="lulu-face">🦌</div>
+            <!-- 动态装饰容器 -->
+            <div id="decorations"></div>
+        </div>
+
+        <div class="controls" id="control-panel">
+            <h2 id="greeting">鹿鹿在看着你哦...</h2>
+            <button class="main-btn" id="check-btn" onclick="openMenu()">今天鹿鹿寄了没？</button>
+            
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-val">👑 <span id="max-streak">0</span></div>
+                    <div class="stat-label">最强记录</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val">🪦 <span id="month-fail">0</span></div>
+                    <div class="stat-label">本月阵亡</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val">📊 <span id="avg-lvl">0.0</span></div>
+                    <div class="stat-label">平均欲望</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val" id="medal-display">⚪</div>
+                    <div class="stat-label">当前段位</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 随机纸条 -->
+    <div class="sticky-note" id="sticky-note">
+        鹿鹿今天也相信主人可以忍住的哦～♡
+    </div>
+
+    <!-- 选项菜单 -->
+    <div class="modal-overlay" id="menu-modal" onclick="closeMenu(event)">
+        <div class="option-panel">
+            <div class="level-btn" onclick="handleCheck(0)">
+                <span>😴</span>
+                <strong>睡得香香</strong>
+            </div>
+            <div class="level-btn" onclick="handleCheck(1)">
+                <span>🦌💦</span>
+                <strong>咬牙坚持</strong>
+            </div>
+            <div class="level-btn" onclick="handleCheck(2)">
+                <span>✈️🥵</span>
+                <strong>满头大汗</strong>
+            </div>
+            <div class="level-btn danger" onclick="handleCheck(3)">
+                <span>💥</span>
+                <strong>寄了...</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- 成就弹窗 -->
+    <div class="achievement-popup" id="ach-popup">
+        <h2 style="font-size:2rem; margin-bottom:10px">🏆 获得勋章！</h2>
+        <div id="ach-icon" style="font-size:4rem; margin:20px 0">🥉</div>
+        <p id="ach-desc" style="color:#666">恭喜达成7天连击！<br>青铜鹿鹿GET！</p>
+        <button class="main-btn" onclick="closeAch()" style="margin-top:20px">太棒啦</button>
+    </div>
+
+    <script>
+        // --- 核心数据结构 (变态程序员部分) ---
+        const DB_KEY = 'lulu_diary_v2';
+        const BASE_SPERM = 500000000; // 5亿起步
+
+        let db = {
+            streak: 0,
+            maxStreak: 0,
+            spermCount: 0,
+            lastLogDate: null,
+            failCountMonth: 0,
+            totalLevelsMonth: 0,
+            logCountMonth: 0,
+            punishmentEnd: 0,
+            history: [] // {date, level}
+        };
+
+        // --- 初始化 ---
+        function init() {
+            loadDB();
+            checkPunishment();
+            updateUI();
+            tryShowNote();
+        }
+
+        function loadDB() {
+            const saved = localStorage.getItem(DB_KEY);
+            if (saved) db = { ...db, ...JSON.parse(saved) };
+            
+            // 每月重置检查 (简化版逻辑：如果是新的一月，重置月数据)
+            const currentMonth = new Date().getMonth();
+            const lastLogMonth = db.lastLogDate ? new Date(db.lastLogDate).getMonth() : -1;
+            if (currentMonth !== lastLogMonth && db.lastLogDate) {
+                db.failCountMonth = 0;
+                db.totalLevelsMonth = 0;
+                db.logCountMonth = 0;
+            }
+        }
+
+        function saveDB() {
+            localStorage.setItem(DB_KEY, JSON.stringify(db));
+            updateUI();
+        }
+
+        // --- 逻辑处理 ---
+
+        function checkPunishment() {
+            const now = Date.now();
+            if (now < db.punishmentEnd) {
+                // 还在惩罚期
+                document.body.classList.add('punished');
+                document.getElementById('lulu-face').innerText = '😭';
+                document.getElementById('broken-msg').style.display = 'block';
+                document.getElementById('greeting').innerText = '正在修复中...';
+                document.getElementById('check-btn').disabled = true;
+                document.getElementById('check-btn').innerText = '反省中...';
+                document.getElementById('check-btn').style.background = '#555';
+            } else {
+                document.body.classList.remove('punished');
+                document.getElementById('broken-msg').style.display = 'none';
+            }
+        }
+
+        function openMenu() {
+            // 检查今天是否已经打卡
+            const todayStr = new Date().toDateString();
+            if (db.lastLogDate === todayStr) {
+                alert("鹿鹿：今天已经记录过了哦～明天再来吧♡");
+                return;
+            }
+            document.getElementById('menu-modal').classList.add('active');
+        }
+
+        function closeMenu(e) {
+            if (e.target.id === 'menu-modal') {
+                document.getElementById('menu-modal').classList.remove('active');
+            }
+        }
+
+        // --- 核心打卡逻辑 ---
+        function handleCheck(level) {
+            document.getElementById('menu-modal').classList.remove('active');
+            const luluFace = document.getElementById('lulu-face');
+            const luluBox = document.getElementById('lulu-box');
+
+            if (level < 3) {
+                // 正反馈处理
+                db.streak++;
+                if (db.streak > db.maxStreak) db.maxStreak = db.streak;
+                
+                // 计算精子银行
+                let saved = BASE_SPERM * (1 + (db.streak * 0.1));
+                db.spermCount += saved;
+
+                // 统计
+                db.totalLevelsMonth += level;
+                db.logCountMonth++;
+
+                // 动画效果
+                playHappyAnim(level);
+                
+                // 检查成就
+                checkAchievements();
+
+            } else {
+                // 寄了 (Level 3)
+                playDieAnim();
+                
+                // 惩罚逻辑
+                db.streak = 0;
+                db.failCountMonth++;
+                db.punishmentEnd = Date.now() + (24 * 60 * 60 * 1000); // 24小时
+                
+                setTimeout(() => {
+                    checkPunishment(); // 触发黑白
+                }, 1500);
+            }
+
+            db.lastLogDate = new Date().toDateString();
+            db.history.push({ date: Date.now(), level: level });
+            saveDB();
+        }
+
+        // --- 视觉特效 ---
+
+        function playHappyAnim(level) {
+            const lulu = document.getElementById('lulu-face');
+            const faces = ['🦌', '🦌💦', '🦌🥵'];
+            lulu.innerText = faces[level];
+            
+            // 变金身
+            document.getElementById('lulu-box').classList.add('golden-mode');
+            lulu.innerText = '✨🦌';
+            
+            // 蹦跶三下 (通过CSS animation控制不太好精确控制次数，用JS简单模拟)
+            lulu.style.animation = 'bounce 0.4s infinite';
+            setTimeout(() => { lulu.style.animation = ''; }, 1200);
+
+            // 爆粒子
+            for(let i=0; i<30; i++) {
+                spawnParticle(window.innerWidth/2, window.innerHeight/3, ['❤️', '✨', '🌸'][Math.floor(Math.random()*3)]);
+            }
+        }
+
+        function playDieAnim() {
+            const lulu = document.getElementById('lulu-face');
+            lulu.innerText = '✨🦌'; // 先变金
+            
+            // 0.8秒后碎裂
+            setTimeout(() => {
+                lulu.classList.add('shattered');
+                // 模拟震动
+                navigator.vibrate && navigator.vibrate([100,50,100,50,200]);
+                
+                setTimeout(() => {
+                    lulu.innerText = '💥';
+                    spawnParticle(window.innerWidth/2, window.innerHeight/3, '💔', 20);
+                    lulu.classList.add('shattered-final');
+                }, 800);
+            }, 100);
+        }
+
+        function spawnParticle(x, y, char, count=1) {
+            const el = document.createElement('div');
+            el.classList.add('particle');
+            el.innerText = char;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            
+            // 随机飞行方向
+            const angle = Math.random() * Math.PI * 2;
+            const velocity = 100 + Math.random() * 200;
+            const vx = Math.cos(angle) * velocity + 'px';
+            const vy = Math.sin(angle) * velocity + 'px';
+            
+            el.style.setProperty('--vx', vx);
+            el.style.setProperty('--vy', vy);
+            
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        // --- 随机纸条系统 ---
+        const notes = [
+            "鹿鹿今天也相信主人可以忍住的哦～♡",
+            "寄了的话…鹿鹿会哭的很惨的(ಥ_ಥ)",
+            "已经第N天了！鹿鹿要变成主人的专属金鹿了✨",
+            "精子酱们在银行里排队感谢你呢～",
+            "再忍忍嘛，最好的要留给未来哦♡",
+            "要是今天也忍住的话，鹿鹿就亲亲你！(骗你的)",
+            "不可以不可以！那里不可以坏掉！",
+            "主人的意志力是世界第一的！🦌✨"
+        ];
+
+        function tryShowNote() {
+            if (Math.random() < 0.3 && !document.body.classList.contains('punished')) {
+                const note = document.getElementById('sticky-note');
+                let text = notes[Math.floor(Math.random() * notes.length)];
+                text = text.replace('N', db.streak + 1);
+                note.innerText = text;
+                note.style.display = 'block';
+            }
+        }
+
+        // --- 成就系统 ---
+        const medals = [
+            { days: 7, name: "青铜鹿", icon: "🥉" },
+            { days: 30, name: "白银鹿", icon: "🥈" },
+            { days: 60, name: "黄金鹿", icon: "🥇" },
+            { days: 100, name: "彩虹神鹿", icon: "🦄" }
+        ];
+
+        function checkAchievements() {
+            const medal = medals.find(m => m.days === db.streak);
+            if (medal) {
+                showAch(medal);
+                // 全屏飞升特效
+                if (medal.days === 100) {
+                    document.body.style.background = "linear-gradient(to top, #a18cd1 0%, #fbc2eb 100%)";
+                }
+            }
+        }
+
+        function showAch(medal) {
+            document.getElementById('ach-icon').innerText = medal.icon;
+            document.getElementById('ach-desc').innerHTML = `恭喜达成${medal.days}天连击！<br>${medal.name} GET！`;
+            document.getElementById('ach-popup').classList.add('show');
+        }
+        
+        function closeAch() {
+            document.getElementById('ach-popup').classList.remove('show');
+        }
+
+        // --- UI 更新 ---
+        function updateUI() {
+            document.getElementById('streak-val').innerText = db.streak;
+            document.getElementById('max-streak').innerText = db.maxStreak;
+            document.getElementById('month-fail').innerText = db.failCountMonth;
+            
+            // 格式化精子银行显示
+            let bankDisplay = (db.spermCount / 100000000).toFixed(1);
+            document.getElementById('bank-val').innerText = bankDisplay;
+
+            // 计算平均值
+            if (db.logCountMonth > 0) {
+                document.getElementById('avg-lvl').innerText = (db.totalLevelsMonth / db.logCountMonth).toFixed(2);
+            }
+
+            // 勋章展示
+            let currentMedal = "🥚"; // 初始蛋
+            for (let m of medals) {
+                if (db.maxStreak >= m.days) currentMedal = m.icon;
+            }
+            document.getElementById('medal-display').innerText = currentMedal;
+        }
+
+        // 启动！
+        window.onload = init;
+
+    </script>
+</body>
+</html>
